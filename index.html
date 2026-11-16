@@ -522,7 +522,7 @@ const weaponArsenal = [
 ];
 
 const magicProficiencies = [
-  { type: "Learned Magic", stat: "knowledge", description: "Gain a separate MP pool equal to your Knowledge modifier. Learn abilities from your available domains using MP first, then AP, up to your combined AP and MP. All learned abilities are spells and start unprepared; prepare or unprepare them up to your AP pool in Edit or Play Mode." },
+  { type: "Learned Magic", stat: "knowledge", description: "Gain a separate MP pool equal to your Knowledge modifier. Learn abilities from your available domains using MP first, then AP, up to your combined AP and MP. All learned abilities are spells and start unprepared; prepare or unprepare them up to your AP pool in Play Mode." },
   { type: "Influential Magic", stat: "influence", description: "Increase your Power of the Divine capacity by your positive Influence modifier." }
 ];
 
@@ -1516,7 +1516,6 @@ abilitiesLibrary.forEach(ability => {
     </style>
 <style>
     html[data-play-layout="battle"] [data-theme="relic"][data-mode="play"] [data-play-panel="power"] .flex.items-center.gap-3.w-full > div { flex-wrap:wrap; }
-    html[data-play-layout="battle"] [data-theme="relic"][data-mode="play"] [data-quick-cast] { display:none; }
     @media screen and (min-width:1280px) {
       #theme-wrapper[data-theme="relic"] > .max-w-7xl { width:100%; max-width:none; padding-inline:clamp(16px,2vw,32px); }
     }
@@ -1788,7 +1787,7 @@ abilitiesLibrary.forEach(ability => {
                                         <p class="text-[10px] text-[#a3947c] mt-1">{{ char.canChooseMagic ? 'Choose or change this preset in Edit Mode. Magic sacrifices the primary hand.' : 'This legacy character is locked to Weapon Master.' }}</p>
                                         <div v-if="magicSelection" class="mt-2 text-xs text-[#d6c6ad]">
                                             <p>{{ magicSelection.description }}</p>
-                                            <p v-if="hasLearnedMagic" class="text-indigo-200 mt-1">MP: {{ magicPoints }} (Knowledge modifier {{ formatModifier(knowledgeModifier) }}) | Unprepared spell capacity: {{ learnedMagicSpent }}/{{ learnedMagicBudget }} MP + AP | Preparation limit: {{ preparedMagicBudget }} AP</p>
+                                            <p v-if="hasLearnedMagic" class="text-indigo-200 mt-1">Total spell-selection limit: {{ learnedMagicBudget }} tier points (AP + MP)</p>
                                             <p v-else class="text-indigo-200 mt-1">Influence modifier: {{ formatModifier(influenceModifier) }} | PotD capacity: {{ potdCapacity }}</p>
                                         </div>
                                     </div>
@@ -2008,18 +2007,20 @@ abilitiesLibrary.forEach(ability => {
                                             
                                             <transition name="fade">
                                                 <div v-show="quickCastOpen" class="absolute left-0 right-0 mt-2 p-4 bg-[#1a140f] border border-[#6b5233] rounded shadow-2xl max-h-[350px] overflow-y-auto custom-scrollbar parchment-card w-full z-[100]">
-                                                    <div v-if="playAbilities.length === 0" class="text-xs text-[#8b6d43] italic text-center py-4">No abilities available. Prepare learned Magic spells from the Learned Magic list below.</div>
-                                                    <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                                        <div v-for="tier in [1, 2, 3]" :key="tier" v-show="abilitiesByTier[tier] && abilitiesByTier[tier].length > 0" class="flex flex-col gap-2">
-                                                            <div class="text-[9px] text-center uppercase font-bold text-[#cba871] border-b border-[#4a3a2a] pb-1 bg-[#1a140f]/50">Tier {{ tier }}</div>
-                                                            <div class="grid grid-cols-1 gap-2">
-                                                                <div v-for="ab in abilitiesByTier[tier]" :key="ab.name" 
-                                                                     @click="activeAbilityModal = ab; quickCastOpen = false" 
-                                                                     class="flex items-center justify-between bg-black/40 border border-[#3a2d20] p-1.5 rounded gap-2 hover:border-[#6b5233]/60 transition-colors cursor-pointer group">
-                                                                    <button @click.stop="useAbilityInPlay(ab)" class="text-[9px] bg-indigo-900/60 hover:bg-indigo-700 text-indigo-200 px-2 py-1 rounded border border-indigo-500/30 font-bold uppercase transition-colors shrink-0" title="Use (Costs PotD)">Use</button>
-                                                                    <span class="text-[10px] sm:text-xs font-bold text-[#ebd9b9] truncate flex-1 text-center group-hover:text-white" :title="ab.name">{{ ab.name }}</span>
-                                                                </div>
-                                                            </div>
+                                                    <div v-if="playAbilities.length === 0" class="text-xs text-[#8b6d43] italic text-center py-4">
+                                                        No abilities are ready to use.
+                                                        <span v-if="hasLearnedMagic" class="block mt-1">Prepare learned spells from the list below.</span>
+                                                    </div>
+                                                    <div v-else class="grid grid-cols-1 gap-2">
+                                                        <div v-for="ab in playAbilities" :key="ab.name" class="flex items-stretch bg-black/40 border border-[#3a2d20] rounded-lg gap-2 hover:border-[#6b5233]/60 transition-colors">
+                                                            <button @click.stop="activeAbilityModal = ab; quickCastOpen = false" class="flex-1 min-w-0 p-2 text-left hover:bg-black/30 rounded focus:outline-none focus:ring-2 focus:ring-indigo-400" :title="`${ab.name} — Tier ${ab.tier ?? '—'} | ${ab.action || 'Action not listed'} | ${ab.cost || '—'}\n${ab.rules || 'No rules text listed.'}\nDomains: ${ab.domains || 'None listed'}`">
+                                                                <span class="block text-xs font-bold text-[#ebd9b9] truncate">{{ ab.name }}</span>
+                                                                <span class="flex flex-wrap gap-1 mt-1 text-[9px] text-[#cbb99c]">
+                                                                    <span>Tier {{ ab.tier ?? '—' }}</span><span>· {{ ab.action || 'Action not listed' }}</span><span>· PotD: {{ ab.cost || '—' }}</span>
+                                                                </span>
+                                                            </button>
+                                                            <button v-if="!isPassiveAbility(ab)" @click.stop="useAbilityInPlay(ab)" class="self-center text-[9px] bg-indigo-900/60 hover:bg-indigo-700 text-indigo-200 px-3 py-2 mr-2 rounded border border-indigo-500/30 font-bold uppercase transition-colors shrink-0" title="Use this ability">Use</button>
+                                                            <span v-else class="self-center text-[9px] text-indigo-200 font-bold uppercase px-2">Passive</span>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -2154,7 +2155,7 @@ abilitiesLibrary.forEach(ability => {
 
                             <!-- PLAY MODE COMPACT MANIFESTED GIFTS -->
                             <div data-play-panel="gifts" v-if="currentMode === 'play'" class="parchment-card p-6 w-full flex-1" v-click-outside="() => expandedAbilityId = null">
-                                <div class="flex justify-between items-center mb-4 border-b-2 border-[#6b5233]/50 pb-2">
+                                <div class="flex flex-wrap justify-between items-center gap-3 mb-4 border-b-2 border-[#6b5233]/50 pb-2">
                                     <h3 class="serif-title font-bold text-sm text-[#cba871] uppercase tracking-widest">
                                         <i class="fa-solid fa-fire mr-2 text-[#8b6d43]"></i> Manifested Gifts
                                     </h3>
@@ -2164,59 +2165,69 @@ abilitiesLibrary.forEach(ability => {
                                         <button @click="chosenFilterTier = 2" :class="chosenFilterTier === 2 ? 'bg-indigo-700 text-white' : 'bg-transparent text-[#8b6d43] hover:text-[#d6c6ad]'" class="px-2 py-0.5 text-[9px] uppercase font-bold rounded transition-colors">T2</button>
                                         <button @click="chosenFilterTier = 3" :class="chosenFilterTier === 3 ? 'bg-purple-700 text-white' : 'bg-transparent text-[#8b6d43] hover:text-[#d6c6ad]'" class="px-2 py-0.5 text-[9px] uppercase font-bold rounded transition-colors">T3</button>
                                     </div>
-                                    <span v-if="hasLearnedMagic" class="text-[9px] font-bold text-indigo-200">Prepared AP {{ preparedMagicSpent }}/{{ preparedMagicBudget }}</span>
+                                    <div v-if="hasLearnedMagic" class="flex flex-wrap items-center gap-1.5">
+                                        <span class="text-[9px] font-bold text-indigo-100 bg-indigo-950/60 border border-indigo-800/50 px-2 py-1 rounded-full">Prepared: {{ preparedMagicSpent }}/{{ preparedMagicBudget }} AP</span>
+                                        <span class="text-[9px] font-bold text-[#d6c6ad] bg-black/30 border border-[#6b5233]/40 px-2 py-1 rounded-full">Learned: {{ learnedMagicSpent }}/{{ learnedMagicBudget }} tier points</span>
+                                    </div>
                                 </div>
 
-                                <div v-if="hasLearnedMagic" class="mb-5 rounded border border-indigo-800/40 bg-black/20 p-3 space-y-2">
+                                <div v-if="hasLearnedMagic" class="mb-5 rounded-lg border border-indigo-800/40 bg-black/20 p-3 space-y-2">
                                     <div class="flex items-center justify-between border-b border-indigo-800/40 pb-2">
-                                        <h4 class="text-[10px] uppercase tracking-widest font-bold text-indigo-200">Prepared Spells & Passive Gifts</h4>
-                                        <span class="text-[10px] text-indigo-200">{{ preparedMagicSpent }}/{{ preparedMagicBudget }} AP</span>
+                                        <h4 class="text-[10px] uppercase tracking-widest font-bold text-indigo-200">Prepared Spells</h4>
                                     </div>
-                                    <div v-for="ab in preparedMagicList" :key="'prepared-' + ab.name" class="rounded bg-indigo-950/30 px-3 py-2">
-                                        <div class="flex items-center justify-between gap-3">
-                                            <span class="text-xs text-[#ebd9b9]">
-                                                <button @click.stop="expandedAbilityId = expandedAbilityId === ab.name ? null : ab.name" class="text-left hover:text-white" :title="ab.name" :aria-expanded="expandedAbilityId === ab.name" :aria-controls="'prepared-spell-' + ab.name.replace(/\s+/g, '-')">{{ ab.name }}</button>
-                                                <span class="ml-1 text-[10px] text-indigo-200">T{{ ab.tier }}</span>
-                                            </span>
-                                            <span class="flex flex-wrap items-center justify-end gap-1.5">
-                                                <span class="text-[9px] bg-[#241c14] border border-[#4a3a2a] text-[#a3947c] px-1.5 py-0.5 rounded"><i class="fa-solid fa-clock mr-1"></i>{{ ab.action }}</span>
-                                                <span class="text-[9px] bg-indigo-900/30 text-indigo-300 border border-indigo-700/40 px-1.5 py-0.5 rounded"><i class="fa-solid fa-bolt mr-1"></i>{{ ab.cost }}</span>
-                                            </span>
-                                            <span class="flex items-center gap-2">
-                                                <button v-if="currentMode === 'play'" @click.stop="useAbilityInPlay(ab)" class="text-[9px] px-2 py-1 rounded border border-indigo-500/70 text-indigo-100 font-bold uppercase hover:bg-indigo-800/60">Use</button>
-                                                <span v-if="isPassiveAbility(ab)" class="text-[9px] text-indigo-200 font-bold uppercase">Always Prepared</span>
-                                                <button v-else @click.stop="togglePreparedMagic(ab)" class="text-[9px] px-2 py-1 rounded border border-indigo-500/70 text-indigo-100 font-bold uppercase hover:bg-indigo-800/60">Unprepare</button>
-                                                <button v-if="currentMode === 'edit'" @click.stop="refundAbility(ab)" class="text-red-400 hover:text-red-300" title="Remove learned spell"><i class="fa-solid fa-xmark"></i></button>
-                                            </span>
+                                    <div v-for="ab in preparedMagicList" :key="'prepared-' + ab.name" class="rounded-lg bg-indigo-950/30 border border-indigo-800/40 px-3 py-3 shadow-sm transition-colors hover:border-indigo-500/60">
+                                        <div @click="expandedAbilityId = expandedAbilityId === ab.name ? null : ab.name" class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 cursor-pointer">
+                                            <div class="min-w-0 flex-1">
+                                                <button @click.stop="expandedAbilityId = expandedAbilityId === ab.name ? null : ab.name" class="text-left text-sm font-bold text-[#ebd9b9] hover:text-white" :title="ab.name" :aria-expanded="expandedAbilityId === ab.name" :aria-controls="'prepared-spell-' + ab.name.replace(/\s+/g, '-')">{{ ab.name }}</button>
+                                                <div class="flex flex-wrap gap-1.5 mt-2">
+                                                    <span class="text-[10px] bg-indigo-900/40 text-indigo-100 border border-indigo-700/50 px-2 py-1 rounded">Tier {{ ab.tier ?? '—' }}</span>
+                                                    <span class="text-[10px] bg-[#241c14] border border-[#4a3a2a] text-[#d6c6ad] px-2 py-1 rounded">Action: {{ ab.action || 'Not listed' }}</span>
+                                                    <span class="text-[10px] bg-indigo-900/30 text-indigo-200 border border-indigo-700/40 px-2 py-1 rounded">PotD: {{ ab.cost || '—' }}</span>
+                                                    <span class="text-[10px] bg-emerald-950/40 text-emerald-200 border border-emerald-800/50 px-2 py-1 rounded">Prepared</span>
+                                                </div>
+                                            </div>
+                                            <div class="flex items-center gap-2 shrink-0">
+                                                <button v-if="!isPassiveAbility(ab)" @click.stop="useAbilityInPlay(ab)" class="text-[10px] px-3 py-1.5 rounded border border-indigo-500/70 text-indigo-100 font-bold uppercase hover:bg-indigo-800/60">Use</button>
+                                                <button @click.stop="togglePreparedMagic(ab)" class="text-[10px] px-3 py-1.5 rounded border border-indigo-500/70 text-indigo-100 font-bold uppercase hover:bg-indigo-800/60">Unprepare</button>
+                                            </div>
                                         </div>
-                                        <div :id="'prepared-spell-' + ab.name.replace(/\s+/g, '-')" v-show="expandedAbilityId === ab.name" class="mt-2 border-t border-indigo-800/40 pt-2">
-                                            <p class="text-xs text-[#d6c6ad] leading-relaxed mb-2">{{ ab.rules }}</p>
-                                            <div class="text-[10px] text-indigo-200/80 italic font-bold">Domains: {{ ab.domains }}</div>
+                                        <div :id="'prepared-spell-' + ab.name.replace(/\s+/g, '-')" v-show="expandedAbilityId === ab.name" class="mt-3 border-t border-indigo-800/40 pt-3">
+                                            <p class="text-[10px] font-bold uppercase tracking-widest text-indigo-200 mb-1">Effect / Rules</p>
+                                            <p class="text-xs text-[#d6c6ad] leading-relaxed mb-3">{{ ab.rules || 'No rules text listed.' }}</p>
+                                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10px]">
+                                                <div class="bg-black/20 rounded p-2"><strong class="text-indigo-200">Tier:</strong> {{ ab.tier ?? '—' }}</div>
+                                                <div class="bg-black/20 rounded p-2"><strong class="text-indigo-200">Action:</strong> {{ ab.action || 'Not listed' }}</div>
+                                                <div class="bg-black/20 rounded p-2"><strong class="text-indigo-200">PotD Cost:</strong> {{ ab.cost || '—' }}</div>
+                                            </div>
+                                            <div class="text-[10px] text-indigo-100/90 mt-2"><strong class="text-indigo-200">Domains:</strong> {{ ab.domains || 'None listed' }}</div>
                                         </div>
                                     </div>
                                     <p v-if="!preparedMagicList.length" class="text-[10px] italic text-[#8b6d43]">No spells prepared.</p>
                                     <div class="flex items-center justify-between border-b border-[#6b5233]/40 pb-2 pt-3">
                                         <h4 class="text-[10px] uppercase tracking-widest font-bold text-[#cba871]">Unprepared Spells</h4>
-                                        <span class="text-[10px] text-[#cba871]">{{ learnedMagicSpent }}/{{ learnedMagicBudget }} AP + MP</span>
                                     </div>
-                                    <div v-for="ab in unpreparedMagicList" :key="'unprepared-' + ab.name" class="rounded bg-black/30 px-3 py-2">
-                                        <div class="flex items-center justify-between gap-3">
-                                            <span class="text-xs text-[#ebd9b9]">
-                                                <button @click.stop="expandedAbilityId = expandedAbilityId === ab.name ? null : ab.name" class="text-left hover:text-white" :title="ab.name" :aria-expanded="expandedAbilityId === ab.name" :aria-controls="'unprepared-spell-' + ab.name.replace(/\s+/g, '-')">{{ ab.name }}</button>
-                                                <span class="ml-1 text-[10px] text-indigo-200">T{{ ab.tier }}</span>
-                                            </span>
-                                            <span class="flex flex-wrap items-center justify-end gap-1.5">
-                                                <span class="text-[9px] bg-[#241c14] border border-[#4a3a2a] text-[#a3947c] px-1.5 py-0.5 rounded"><i class="fa-solid fa-clock mr-1"></i>{{ ab.action }}</span>
-                                                <span class="text-[9px] bg-indigo-900/30 text-indigo-300 border border-indigo-700/40 px-1.5 py-0.5 rounded"><i class="fa-solid fa-bolt mr-1"></i>{{ ab.cost }}</span>
-                                            </span>
-                                            <span class="flex items-center gap-2">
-                                                <button @click.stop="togglePreparedMagic(ab)" class="text-[9px] px-2 py-1 rounded border border-[#6b5233] text-[#cba871] font-bold uppercase hover:bg-[#2a2118]">Prepare</button>
-                                                <button v-if="currentMode === 'edit'" @click.stop="refundAbility(ab)" class="text-red-400 hover:text-red-300" title="Remove learned spell"><i class="fa-solid fa-xmark"></i></button>
-                                            </span>
+                                    <div v-for="ab in unpreparedMagicList" :key="'unprepared-' + ab.name" class="rounded-lg bg-black/30 border border-[#4a3a2a] px-3 py-3 shadow-sm transition-colors hover:border-[#8b6d43]/70">
+                                        <div @click="expandedAbilityId = expandedAbilityId === ab.name ? null : ab.name" class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 cursor-pointer">
+                                            <div class="min-w-0 flex-1">
+                                                <button @click.stop="expandedAbilityId = expandedAbilityId === ab.name ? null : ab.name" class="text-left text-sm font-bold text-[#ebd9b9] hover:text-white" :title="ab.name" :aria-expanded="expandedAbilityId === ab.name" :aria-controls="'unprepared-spell-' + ab.name.replace(/\s+/g, '-')">{{ ab.name }}</button>
+                                                <div class="flex flex-wrap gap-1.5 mt-2">
+                                                    <span class="text-[10px] bg-indigo-900/40 text-indigo-100 border border-indigo-700/50 px-2 py-1 rounded">Tier {{ ab.tier ?? '—' }}</span>
+                                                    <span class="text-[10px] bg-[#241c14] border border-[#4a3a2a] text-[#d6c6ad] px-2 py-1 rounded">Action: {{ ab.action || 'Not listed' }}</span>
+                                                    <span class="text-[10px] bg-indigo-900/30 text-indigo-200 border border-indigo-700/40 px-2 py-1 rounded">PotD: {{ ab.cost || '—' }}</span>
+                                                    <span class="text-[10px] bg-black/30 text-[#cba871] border border-[#6b5233]/70 px-2 py-1 rounded">Unprepared</span>
+                                                </div>
+                                            </div>
+                                            <button @click.stop="togglePreparedMagic(ab)" class="text-[10px] px-3 py-1.5 rounded border border-[#6b5233] text-[#cba871] font-bold uppercase hover:bg-[#2a2118] shrink-0">Prepare</button>
                                         </div>
-                                        <div :id="'unprepared-spell-' + ab.name.replace(/\s+/g, '-')" v-show="expandedAbilityId === ab.name" class="mt-2 border-t border-[#6b5233]/40 pt-2">
-                                            <p class="text-xs text-[#d6c6ad] leading-relaxed mb-2">{{ ab.rules }}</p>
-                                            <div class="text-[10px] text-indigo-200/80 italic font-bold">Domains: {{ ab.domains }}</div>
+                                        <div :id="'unprepared-spell-' + ab.name.replace(/\s+/g, '-')" v-show="expandedAbilityId === ab.name" class="mt-3 border-t border-[#6b5233]/40 pt-3">
+                                            <p class="text-[10px] font-bold uppercase tracking-widest text-indigo-200 mb-1">Effect / Rules</p>
+                                            <p class="text-xs text-[#d6c6ad] leading-relaxed mb-3">{{ ab.rules || 'No rules text listed.' }}</p>
+                                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10px]">
+                                                <div class="bg-black/20 rounded p-2"><strong class="text-indigo-200">Tier:</strong> {{ ab.tier ?? '—' }}</div>
+                                                <div class="bg-black/20 rounded p-2"><strong class="text-indigo-200">Action:</strong> {{ ab.action || 'Not listed' }}</div>
+                                                <div class="bg-black/20 rounded p-2"><strong class="text-indigo-200">PotD Cost:</strong> {{ ab.cost || '—' }}</div>
+                                            </div>
+                                            <div class="text-[10px] text-indigo-100/90 mt-2"><strong class="text-indigo-200">Domains:</strong> {{ ab.domains || 'None listed' }}</div>
                                         </div>
                                     </div>
                                     <p v-if="!unpreparedMagicList.length" class="text-[10px] italic text-[#8b6d43]">No unprepared spells.</p>
@@ -2238,7 +2249,7 @@ abilitiesLibrary.forEach(ability => {
                                                 <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-teal-900/30 text-teal-500 border border-teal-700/40 uppercase print:text-black print:border-gray-400">T{{ ab.tier }}</span>
                                                 <span class="text-[9px] bg-[#241c14] border border-[#4a3a2a] text-[#a3947c] px-1.5 py-0.5 rounded print:text-black print:border-gray-400"><i class="fa-solid fa-clock mr-1"></i>{{ ab.action }}</span>
                                                 <span class="text-[9px] bg-indigo-900/30 text-indigo-300 border border-indigo-700/40 px-1.5 py-0.5 rounded print:text-black print:border-gray-400"><i class="fa-solid fa-bolt mr-1"></i>{{ ab.cost }}</span>
-                                                <button v-if="!isMagicAbility(ab) || isMagicPrepared(ab)" @click.stop="useAbilityInPlay(ab)" class="text-[9px] bg-indigo-900/60 hover:bg-indigo-700 text-indigo-100 px-2 py-1 rounded border border-indigo-500/30 font-bold uppercase transition-colors shrink-0 no-print ml-1" title="Use (Costs PotD)">Use</button>
+                                                <button v-if="!hasLearnedMagic || !isMagicAbility(ab) || isMagicPrepared(ab)" @click.stop="useAbilityInPlay(ab)" class="text-[9px] bg-indigo-900/60 hover:bg-indigo-700 text-indigo-100 px-2 py-1 rounded border border-indigo-500/30 font-bold uppercase transition-colors shrink-0 no-print ml-1" title="Use (Costs PotD)">Use</button>
                                             </div>
                                         </div>
                                         <div v-show="expandedAbilityId === ab.name" class="mt-3 pt-3 border-t border-[#6b5233]/30 ability-expanded-content print-expand">
@@ -2260,7 +2271,7 @@ abilitiesLibrary.forEach(ability => {
                                 <h3 class="serif-title font-bold text-lg text-[#cba871] uppercase tracking-widest">
                                     <i class="fa-solid fa-fire mr-2 text-[#8b6d43]"></i> Manifested Gifts (Edit Mode Vault)
                                 </h3>
-                                <span v-if="hasLearnedMagic" class="text-xs font-bold text-indigo-200">Prepared AP: {{ preparedMagicSpent }} / {{ preparedMagicBudget }}</span>
+                                <span v-if="hasLearnedMagic" class="text-xs font-bold text-indigo-200">Total spell-selection limit: {{ learnedMagicBudget }} tier points (AP + MP)</span>
                                 <div v-if="char.learnedAbilities.length > 0" class="flex gap-1 bg-black/30 p-1.5 rounded border border-[#6b5233]/30">
                                     <button @click="chosenFilterTier = 'All'" :class="chosenFilterTier === 'All' ? 'bg-[#cba871] text-black shadow-sm' : 'bg-transparent text-[#8b6d43] hover:text-[#d6c6ad]'" class="px-3 py-1 text-xs uppercase font-bold rounded transition-colors">All</button>
                                     <button @click="chosenFilterTier = 1" :class="chosenFilterTier === 1 ? 'bg-teal-700 text-white shadow-sm' : 'bg-transparent text-[#8b6d43] hover:text-[#d6c6ad]'" class="px-3 py-1 text-xs uppercase font-bold rounded transition-colors">T1</button>
@@ -2269,32 +2280,20 @@ abilitiesLibrary.forEach(ability => {
                                 </div>
                             </div>
 
-                                <div v-if="hasLearnedMagic" class="mb-6 rounded border border-indigo-800/40 bg-black/20 p-3 space-y-2">
-                                    <div class="flex items-center justify-between border-b border-indigo-800/40 pb-2">
-                                        <h4 class="text-[10px] uppercase tracking-widest font-bold text-indigo-200">Prepared Spells & Passive Gifts</h4>
-                                        <span class="text-[10px] text-indigo-200">{{ preparedMagicSpent }}/{{ preparedMagicBudget }} AP</span>
+                                <div v-if="hasLearnedMagic" class="mb-6 rounded-lg border border-indigo-800/40 bg-black/20 p-3">
+                                    <h4 class="text-[10px] uppercase tracking-widest font-bold text-indigo-200 border-b border-indigo-800/40 pb-2">Learned Spells</h4>
+                                    <div class="space-y-2 mt-3">
+                                        <div v-for="ab in preparedMagicAbilities" :key="'learned-' + ab.name" class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg bg-indigo-950/30 border border-indigo-800/30 px-3 py-2">
+                                            <span class="text-xs font-bold text-[#ebd9b9]" :title="ab.name">{{ ab.name }}</span>
+                                            <span class="flex flex-wrap items-center gap-1.5">
+                                                <span class="text-[10px] bg-indigo-900/40 text-indigo-100 border border-indigo-700/50 px-2 py-1 rounded">Tier {{ ab.tier }}</span>
+                                                <span class="text-[10px] bg-[#241c14] border border-[#4a3a2a] text-[#d6c6ad] px-2 py-1 rounded">Action: {{ ab.action }}</span>
+                                                <span class="text-[10px] bg-indigo-900/30 text-indigo-200 border border-indigo-700/40 px-2 py-1 rounded">PotD: {{ ab.cost }}</span>
+                                                <button @click.stop="refundAbility(ab)" class="text-red-400 hover:text-red-300 px-2 py-1" title="Remove learned spell" :aria-label="'Remove ' + ab.name"><i class="fa-solid fa-xmark"></i></button>
+                                            </span>
+                                        </div>
+                                        <p v-if="!preparedMagicAbilities.length" class="text-[10px] italic text-[#8b6d43]">No spells selected yet. Choose from the vault below.</p>
                                     </div>
-                                    <div v-for="ab in preparedMagicList" :key="'prepared-' + ab.name" class="flex items-center justify-between gap-3 rounded bg-indigo-950/30 px-3 py-2">
-                                        <span class="text-xs text-[#ebd9b9]" :title="ab.name">{{ ab.name }} <span class="text-[10px] text-indigo-200">T{{ ab.tier }}</span></span>
-                                        <span class="flex items-center gap-2">
-                                            <span v-if="isPassiveAbility(ab)" class="text-[9px] text-indigo-200 font-bold uppercase">Always Prepared</span>
-                                            <button v-else @click.stop="togglePreparedMagic(ab)" class="text-[9px] px-2 py-1 rounded border border-indigo-500/70 text-indigo-100 font-bold uppercase hover:bg-indigo-800/60">Unprepare</button>
-                                            <button @click.stop="refundAbility(ab)" class="text-red-400 hover:text-red-300" title="Remove learned spell"><i class="fa-solid fa-xmark"></i></button>
-                                        </span>
-                                    </div>
-                                    <p v-if="!preparedMagicList.length" class="text-[10px] italic text-[#8b6d43]">No spells prepared.</p>
-                                    <div class="flex items-center justify-between border-b border-[#6b5233]/40 pb-2 pt-3">
-                                        <h4 class="text-[10px] uppercase tracking-widest font-bold text-[#cba871]">Unprepared Spells</h4>
-                                        <span class="text-[10px] text-[#cba871]">{{ learnedMagicSpent }}/{{ learnedMagicBudget }} AP + MP</span>
-                                    </div>
-                                    <div v-for="ab in unpreparedMagicList" :key="'unprepared-' + ab.name" class="flex items-center justify-between gap-3 rounded bg-black/30 px-3 py-2">
-                                        <span class="text-xs text-[#ebd9b9]" :title="ab.name">{{ ab.name }} <span class="text-[10px] text-indigo-200">T{{ ab.tier }}</span></span>
-                                        <span class="flex items-center gap-2">
-                                            <button @click.stop="togglePreparedMagic(ab)" class="text-[9px] px-2 py-1 rounded border border-[#6b5233] text-[#cba871] font-bold uppercase hover:bg-[#2a2118]">Prepare</button>
-                                            <button @click.stop="refundAbility(ab)" class="text-red-400 hover:text-red-300" title="Remove learned spell"><i class="fa-solid fa-xmark"></i></button>
-                                        </span>
-                                    </div>
-                                    <p v-if="!unpreparedMagicList.length" class="text-[10px] italic text-[#8b6d43]">No unprepared spells.</p>
                                 </div>
                             
                             <div class="text-center py-12 text-sm italic text-[#8b6d43] bg-black/20 rounded border border-dashed border-[#6b5233]/40" v-if="char.learnedAbilities.length === 0">
@@ -2730,12 +2729,38 @@ abilitiesLibrary.forEach(ability => {
                     </div>
                 </transition>
 <transition name="fade">
-    <div v-if="pendingPreparedMagic" @click.self="pendingPreparedMagic = null; selectedMagicReplacements = []" class="fixed inset-0 z-[998] flex items-center justify-center p-4 modal-overlay no-print">
+                    <div v-if="activeAbilityModal" @click.self="activeAbilityModal = null" class="fixed inset-0 z-[1000] flex items-center justify-center p-4 modal-overlay no-print" role="presentation">
+                        <section @click.stop class="max-w-xl w-full parchment-card modal-surface p-5 sm:p-6 rounded-lg text-[#ebd9b9] shadow-2xl max-h-[85vh] overflow-y-auto custom-scrollbar" role="dialog" aria-modal="true" :aria-label="activeAbilityModal.name + ' details'">
+                            <div class="flex items-start justify-between gap-4 border-b border-[#6b5233]/50 pb-3">
+                                <div>
+                                    <h3 class="serif-title text-lg sm:text-xl font-bold text-[#ebd9b9]">{{ activeAbilityModal.name }}</h3>
+                                    <div class="flex flex-wrap gap-2 mt-2 text-[10px]">
+                                        <span class="rounded border border-indigo-700/50 bg-indigo-900/40 px-2 py-1 text-indigo-100">Tier {{ activeAbilityModal.tier ?? '—' }}</span>
+                                        <span class="rounded border border-[#4a3a2a] bg-[#241c14] px-2 py-1 text-[#d6c6ad]">Action: {{ activeAbilityModal.action || 'Not listed' }}</span>
+                                        <span class="rounded border border-indigo-700/40 bg-indigo-900/30 px-2 py-1 text-indigo-200">PotD Cost: {{ activeAbilityModal.cost || '—' }}</span>
+                                    </div>
+                                </div>
+                                <button @click="activeAbilityModal = null" class="text-[#8b6d43] hover:text-[#ebd9b9] text-xl" aria-label="Close ability details"><i class="fa-solid fa-xmark"></i></button>
+                            </div>
+                            <div class="mt-4">
+                                <h4 class="text-[10px] font-bold uppercase tracking-widest text-[#cba871] mb-1">Effect / Rules</h4>
+                                <p class="text-sm text-[#d6c6ad] leading-relaxed">{{ activeAbilityModal.rules || 'No rules text listed.' }}</p>
+                            </div>
+                            <div class="mt-4 rounded border border-[#6b5233]/40 bg-black/20 p-3">
+                                <h4 class="text-[10px] font-bold uppercase tracking-widest text-[#cba871] mb-1">Domains</h4>
+                                <p class="text-xs text-[#d6c6ad] leading-relaxed">{{ activeAbilityModal.domains || 'None listed' }}</p>
+                            </div>
+                            <p class="text-[10px] text-[#a3947c] mt-4">Inspecting this ability does not use it. Use the explicit Use button in Quick-Cast to spend its cost.</p>
+                        </section>
+                    </div>
+                </transition>
+                <transition name="fade">
+                    <div v-if="pendingPreparedMagic" @click.self="pendingPreparedMagic = null; selectedMagicReplacements = []" class="fixed inset-0 z-[998] flex items-center justify-center p-4 modal-overlay no-print">
         <div @click.stop class="max-w-lg w-full parchment-card modal-surface p-6 rounded text-[#ebd9b9] shadow-2xl">
             <h3 class="serif-title text-xl font-bold uppercase text-indigo-200">Make room for {{ pendingPreparedMagic.name }}</h3>
             <p class="text-sm text-[#cbb99c] mt-2">Choose prepared spells to unprepare. The new spell costs {{ pendingPreparedMagic.tier }} AP; the prepared limit is {{ preparedMagicBudget }} AP.</p>
             <div class="space-y-2 mt-4 max-h-64 overflow-y-auto">
-                <button v-for="ab in preparedMagicAbilities.filter(ab => isMagicPrepared(ab) && !isPassiveAbility(ab))" :key="ab.name" @click="selectedMagicReplacements.includes(ab.name) ? selectedMagicReplacements = selectedMagicReplacements.filter(name => name !== ab.name) : selectedMagicReplacements.push(ab.name)" class="w-full flex justify-between items-center p-3 rounded border text-left" :class="selectedMagicReplacements.includes(ab.name) ? 'bg-indigo-900/60 border-indigo-400' : 'bg-black/30 border-[#4a3a2a]'">
+                <button v-for="ab in preparedMagicAbilities.filter(isMagicPrepared)" :key="ab.name" @click="selectedMagicReplacements.includes(ab.name) ? selectedMagicReplacements = selectedMagicReplacements.filter(name => name !== ab.name) : selectedMagicReplacements.push(ab.name)" class="w-full flex justify-between items-center p-3 rounded border text-left" :class="selectedMagicReplacements.includes(ab.name) ? 'bg-indigo-900/60 border-indigo-400' : 'bg-black/30 border-[#4a3a2a]'">
                     <span>{{ ab.name }}</span><span class="text-xs">Tier {{ ab.tier }} {{ selectedMagicReplacements.includes(ab.name) ? '· Remove' : '' }}</span>
                 </button>
             </div>
@@ -3026,16 +3051,12 @@ localStorage.setItem('myth_active_char_id', newVal.id);
         const hasLearnedMagic = computed(() => magicSelection.value?.type === 'Learned Magic');
         const knowledgeModifier = computed(() => Math.floor((Number(char.value.stats.knowledge) - 10) / 2));
         const influenceModifier = computed(() => Math.floor((Number(char.value.stats.influence) - 10) / 2));
-        const learnedMagicBudget = computed(() => {
-            if (!hasLearnedMagic.value) return 0;
-            const nonMagicApSpent = char.value.learnedAbilities
-                .filter(ab => !isMagicAbility(ab))
-                .reduce((sum, ab) => sum + (Number(ab.tier) || 0), 0) + (char.value.weaponMastery || []).length;
-            return magicPoints.value + Math.max(0, (Number(char.value.startingAp) || 0) - nonMagicApSpent);
-        });
+        const learnedMagicBudget = computed(() => hasLearnedMagic.value
+            ? magicPoints.value + Math.max(0, Number(char.value.startingAp) || 0)
+            : 0);
         const learnedMagicSpent = computed(() => magicAbilityApSpent.value);
         const preparedMagicBudget = computed(() => hasLearnedMagic.value ? Math.max(0, Number(char.value.startingAp) || 0) : 0);
-        const preparedMagicSpent = computed(() => (char.value.learnedAbilities || []).filter(ab => isMagicPrepared(ab) && !isPassiveAbility(ab)).reduce((sum, ab) => sum + (Number(ab.tier) || 0), 0));
+        const preparedMagicSpent = computed(() => (char.value.learnedAbilities || []).filter(ab => isMagicPrepared(ab)).reduce((sum, ab) => sum + (Number(ab.tier) || 0), 0));
         const sortAbilitiesByTierAndName = (abilities) => [...abilities].sort((a, b) =>
             Number(a.tier) - Number(b.tier) || a.name.localeCompare(b.name)
         );
@@ -3091,11 +3112,11 @@ localStorage.setItem('myth_active_char_id', newVal.id);
         const isMagicPrepared = (ability) => hasLearnedMagic.value
             && isMagicAbility(ability)
             && (char.value.learnedAbilities || []).some(learned => learned.name === ability.name && isMagicAbility(learned))
-            && (isPassiveAbility(ability) || (char.value.preparedMagicAbilities || []).includes(ability.name));
+            && (char.value.preparedMagicAbilities || []).includes(ability.name);
         const pendingPreparedMagic = ref(null);
         const selectedMagicReplacements = ref([]);
         const togglePreparedMagic = (ability) => {
-            if (!isMagicAbility(ability) || isPassiveAbility(ability) || !hasLearnedMagic.value || !(char.value.learnedAbilities || []).some(learned => learned.name === ability.name && isMagicAbility(learned))) return;
+            if (!isMagicAbility(ability) || !hasLearnedMagic.value || !(char.value.learnedAbilities || []).some(learned => learned.name === ability.name && isMagicAbility(learned))) return;
             if (isMagicPrepared(ability)) char.value.preparedMagicAbilities = char.value.preparedMagicAbilities.filter(name => name !== ability.name);
             else if (preparedMagicSpent.value + (Number(ability.tier) || 0) <= preparedMagicBudget.value) char.value.preparedMagicAbilities.push(ability.name);
             else {
@@ -3104,15 +3125,15 @@ localStorage.setItem('myth_active_char_id', newVal.id);
             }
         };
         const finishMagicPreparation = () => {
-            if (!pendingPreparedMagic.value || isPassiveAbility(pendingPreparedMagic.value)) return;
-            const removedCost = (char.value.learnedAbilities || []).filter(ab => selectedMagicReplacements.value.includes(ab.name) && isMagicPrepared(ab) && !isPassiveAbility(ab)).reduce((sum, ab) => sum + (Number(ab.tier) || 0), 0);
+            if (!pendingPreparedMagic.value) return;
+            const removedCost = (char.value.learnedAbilities || []).filter(ab => selectedMagicReplacements.value.includes(ab.name) && isMagicPrepared(ab)).reduce((sum, ab) => sum + (Number(ab.tier) || 0), 0);
             if (preparedMagicSpent.value - removedCost + (Number(pendingPreparedMagic.value.tier) || 0) > preparedMagicBudget.value) return;
             char.value.preparedMagicAbilities = (char.value.preparedMagicAbilities || []).filter(name => !selectedMagicReplacements.value.includes(name));
             char.value.preparedMagicAbilities.push(pendingPreparedMagic.value.name);
             pendingPreparedMagic.value = null;
             selectedMagicReplacements.value = [];
         };
-        const selectedMagicReplacementCost = computed(() => (char.value.learnedAbilities || []).filter(ab => selectedMagicReplacements.value.includes(ab.name) && isMagicPrepared(ab) && !isPassiveAbility(ab)).reduce((sum, ab) => sum + (Number(ab.tier) || 0), 0));
+        const selectedMagicReplacementCost = computed(() => (char.value.learnedAbilities || []).filter(ab => selectedMagicReplacements.value.includes(ab.name) && isMagicPrepared(ab)).reduce((sum, ab) => sum + (Number(ab.tier) || 0), 0));
         const canFinishMagicPreparation = computed(() => !!pendingPreparedMagic.value && selectedMagicReplacementCost.value > 0 && preparedMagicSpent.value - selectedMagicReplacementCost.value + (Number(pendingPreparedMagic.value.tier) || 0) <= preparedMagicBudget.value);
         const toggleWeaponMastery = (weaponType) => {
             if (hasMagic.value || !weaponIsProficient(weaponType)) return;
@@ -3310,16 +3331,6 @@ localStorage.setItem('myth_active_char_id', newVal.id);
             });
         });
 
-        const abilitiesByTier = computed(() => {
-            const grouped = { 1: [], 2: [], 3: [] };
-            char.value.learnedAbilities.filter(ab => !isMagicAbility(ab) || (hasLearnedMagic.value && isMagicPrepared(ab))).forEach(ab => {
-                if (grouped[ab.tier]) {
-                    grouped[ab.tier].push(ab);
-                }
-            });
-            Object.values(grouped).forEach(abilities => abilities.sort((a, b) => a.name.localeCompare(b.name)));
-            return grouped;
-        });
         const learnedAbilitiesByTier = computed(() => {
             const grouped = { 1: [], 2: [], 3: [] };
             char.value.learnedAbilities.filter(ab => !hasLearnedMagic.value || !isMagicAbility(ab)).forEach(ab => {
@@ -3328,7 +3339,7 @@ localStorage.setItem('myth_active_char_id', newVal.id);
             Object.values(grouped).forEach(abilities => abilities.sort((a, b) => a.name.localeCompare(b.name)));
             return grouped;
         });
-        const playAbilities = computed(() => sortAbilitiesByTierAndName(char.value.learnedAbilities.filter(ab => !isMagicAbility(ab) || (hasLearnedMagic.value && isMagicPrepared(ab)))));
+        const playAbilities = computed(() => sortAbilitiesByTierAndName(char.value.learnedAbilities.filter(ab => !hasLearnedMagic.value || !isMagicAbility(ab) || isMagicPrepared(ab))));
         const playManifestAbilities = computed(() => hasLearnedMagic.value ? playAbilities.value.filter(ab => !isMagicAbility(ab)) : playAbilities.value);
 
         // --- 5. Mechanics & Helpers ---
@@ -3525,7 +3536,7 @@ const calcDivineDC = () => {
 
         const useAbilityInPlay = (ab) => {
             if (currentMode.value !== 'play') return;
-            if (isMagicAbility(ab) && (!hasLearnedMagic.value || !isMagicPrepared(ab))) return;
+            if (hasLearnedMagic.value && isMagicAbility(ab) && !isMagicPrepared(ab)) return;
             const activeCount = char.value.potd.filter(p => p).length;
             const costText = String(ab.cost || '').trim();
             const numericCost = costText.match(/^(\d+)\s*PotD\b/i);
@@ -3645,6 +3656,7 @@ const calcDivineDC = () => {
         const enterPlayMode = () => {
             if (window.confirm("Warning: Entering Play Mode seals character generation variables. Proceed?")) {
                 char.value.primaryProficiencyLocked = true;
+                chosenFilterTier.value = 'All';
                 currentMode.value = 'play';
             }
         };
@@ -3986,7 +3998,7 @@ onMounted(() => {
             handleImageUpload, createNewCharacter, editCharacter, loadCharacter, deleteCharacter, 
             printSheet, importData, exportCurrent, exportAll, useAbilityInPlay, spentAp, remainingAp,
             closeVault, addItem, removeItem, addQuest, toggleQuest, removeQuest, addQuestProficiency, syncQuestProficiency, addRelation, removeRelation, setActiveWeapon, setMagicProficiency, toggleCarriedWeapon, toggleWeaponTrainingTick, toggleWeaponMastery, weaponProficiencyValue, storeFilterTier, chosenFilterTier, vaultSearch, codexNameSearch, codexDescriptionSearch, codexDomainFilter, codexTierFilter, codexCostFilter, codexActionFilter, currentTheme, weaponAttackBonuses, apError, potdError,
-            calcDivineDC, abilitiesDropdownOpen, closeAbilitiesDropdown, scrollToAbility, abilitiesByTier, playAbilities, quickCastOpen,
+            calcDivineDC, abilitiesDropdownOpen, closeAbilitiesDropdown, scrollToAbility, playAbilities, quickCastOpen,
     activeAbilityModal, expandedAbilityId, infoSidebarOpen,
             activeInfoTab,
         };

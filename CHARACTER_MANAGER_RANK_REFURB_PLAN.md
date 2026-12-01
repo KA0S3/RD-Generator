@@ -4,7 +4,7 @@
 
 Plan changes to the character manager only. Existing character options and table-facing roleplay remain as they are except where they connect directly to rank, personal-quest completion, death, retirement, or legacy bonuses.
 
-The revised ability list that identifies which abilities become free will be supplied separately. Do not select or reclassify abilities until that list is provided.
+The Tier 1 abilities available through the rank unlock are marked `rankFree` in the ability catalogs, `character-data.js` and `data.js`.
 
 ## 1. Demigod ranks and AP bands
 
@@ -43,10 +43,10 @@ When loading saved characters or importing character JSON:
 ## 3. Ability access
 
 - Keep the existing ability tiers and their AP-purchase behavior.
-- Add a separate **Free Abilities** category for the abilities marked in the supplied revised ability list.
-- At Ranks 1 and 2, marked abilities remain available as AP purchases.
-- At Ranks 3 and 4, marked abilities are available through the Free Abilities category without costing AP.
-- Do not infer the marked abilities before the revised list is supplied. if no list is supplied, leave this as is for now and make a note
+- At Ranks 1 and 2, marked Tier 1 abilities use the normal purchase rules.
+- At Rank 3, Rank 4, and Ascended, offer marked abilities that match at least one of the character's divine domains in the vault's **Free Abilities** list. The player chooses which to learn. Choices persist with the character and appear in Edit and Play at eligible ranks.
+- Make any already-learned marked ability free at those ranks, even if it no longer matches the character's domains. Recalculate spent AP and MP on load, import, and rank change, keeping the original allowance and purchase records. A lower rank restores the normal costs for saved purchases and suspends abilities acquired through the free list until the rank qualifies again.
+- Free abilities keep their listed PotD costs and are available in Play without spending preparation points. An overlapping legacy keeps its legacy effect and appears once.
 
 ## 4. Rank filter and character compatibility
 
@@ -91,23 +91,31 @@ For context most of us play on our pc's but it has to be small screen/mobile fri
 Though while you do this also leave a way to port back to the original, whith all new settings and mechanics still usable, so there have to be mutliple's for those who have gotten used to the existing system and do not want it changed. We'll see which is the default after you do all of this
 
 
-{{## 7. Implementation order
+## 7. Implementation status
 
-1. Define and display the AP-to-rank mapping and apply each rank's AP and stat limits.
-2. Add rank-based blank proficiency entries and gate the existing chosen-proficiency feature at Rank 2.
-3. Add the Free Abilities category and rank-dependent purchase/grant behavior after receiving the marked ability list.
-4. Add the rank filters and incompatible-character choices in the manager and roster view.
-5. Remove proficiency rewards from personal-quest completion; add retirement confirmation and the persistent retired state/stamp.
-6. Add mutually exclusive death/retirement legacy selection during new-character creation, enforcing the retirement eligibility rule.
-7. Add the new character-manager-only theme.
-8. Add non-destructive migration and validation for browser-stored and imported existing characters.
+Updated 1 December 2026. The requirements above retain the original design discussion. This status and the later owner instructions describe the shipped behavior.
 
-## 8. Decisions explicitly left open
+### Completed
 
-- Rank 4's unique distinction beyond the specified AP, caps, and Rank 3+ free abilities.
-- The name of the chosen-proficiency feature.
-- How a filled proficiency entry changes a roll or check.
-- Which abilities are marked free; the revised list will be supplied separately.
-- Whether Rank 3 and 4 characters automatically receive every marked ability or choose from the Free Abilities category.
-- The exact effect of a death legacy and of a retirement boon.}}
-   -See Above, K.
+- Rank selection controls the AP band. AP edits cannot cross bands without an explicit rank change. Rank and range appear prominently in creation and play.
+- Rank-dependent attribute caps, warnings for existing saves, Ascended allowances, and rank-aware randomization.
+- Rank proficiency entries, Focus from Rank 2, doubled trained stat modifiers, and removal of the visible general proficiency value.
+- Supplied Tier 1 free abilities marked in both catalogs, a domain-filtered Free Abilities vault, persisted player choices, automatic cost recalculation for prior purchases, rank downgrade handling, and preparation bypass at eligible ranks.
+- Rank filters and mismatch choices in the manager and roster.
+- Personal quest designation, retirement confirmation, persisted retirement stamp, and removal of new quest proficiency rewards.
+- Optional exclusive death/retirement legacy creation, free ability selection, death legacy PotD waiver, and table-agreed retirement boon text.
+- Default Elysium styling, central portrait and attribute layout, distinct Edit/Play views, portrait upload/removal, parentage, pantheon gift, domains, focus, named attacks and character footnotes.
+- Multiple play columns, always-expanded scrollable abilities/magic, spell preparation controls, visible proficiencies and practiced skills, condensed armament, responsive stacking and roster lifecycle labels.
+- Character data extracted to character-data.js. Monster data remains in data.js.
+- Browser roster and JSON import migrations preserve saved character values and original ability purchase records.
+
+### Still to decide or verify
+
+- Rank 4's unique distinction beyond its allowance, caps and free abilities.
+- Ascended attribute caps.
+- Numerical rank proficiency effects and any extra retirement boon beyond the inherited ability. Current fields record table decisions.
+- PDF/workbook reconciliation with the approved beta mechanics and free-ability catalog.
+- Catalog consolidation and disposition of the unreferenced app.js controller after reviewing consumers.
+- Further tabletop balance testing, browser coverage, accessibility and print review.
+
+Focus is the selected feature name. Death legacy grants any selected ability for zero AP and zero PotD. Retirement legacy grants an ability for zero AP and supports an additional table-agreed boon as text. These earlier open points are resolved to that extent.

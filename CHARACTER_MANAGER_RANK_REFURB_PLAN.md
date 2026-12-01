@@ -17,7 +17,7 @@ Add four demigod ranks, determined by the character's AP allowance:
 | 3 | 9-12 AP | 95 | 24 | Marked abilities are free |
 | 4 | 13-16 AP | 100 | 26 | Marked abilities are free; rank-specific distinction remains to be decided |
 
-Use the character's total AP allowance (the existing starting-AP value), not remaining unspent AP, to determine which band applies. Show the derived rank and its AP range in character creation/editing and on the character sheet. Enforce the rank's AP maximum and both stat caps when editing or assigning stats.
+Use the character's total AP allowance (the existing starting-AP value), not remaining unspent AP, to determine which band applies. Show the derived rank and its AP range in character creation/editing and on the character sheet. Enforce the rank's AP maximum and stat caps for manual stat increases; do not cap random rolls or reject saved high stats.
 
 Rank 4's defining feature beyond its AP allowance and the Rank 3+ free-ability rule is intentionally unspecified.
 
@@ -26,10 +26,9 @@ Rank 4's defining feature beyond its AP allowance and the Rank 3+ free-ability r
 When loading saved characters or importing character JSON:
 
 - Preserve the character's original AP allowance, stats, learned abilities, and other saved data; do not silently clamp or discard values.
-- For characters with an AP allowance from 0 to 16, derive the rank from its AP band and validate the stat total and individual scores against that rank's caps.
-- If an existing character exceeds its derived rank's stat caps, show the rank and each exceeded cap as a migration warning and let the player edit the current character or choose another character/create a new one. Do not silently lower stats.
-- If an existing character has more than 16 AP, retain the data and mark it as needing rank migration because no rank currently covers that allowance. Require an explicit edit/conversion decision before enforcing the new AP limits.
-- Apply the same non-destructive migration and warning behavior to the browser-stored roster and imported character files.
+- For characters with an AP allowance from 0 to 16, derive the rank from its AP band. Preserve stats above the rank's caps without warnings or rank-change blocks.
+- Characters with 17 or more AP derive as Ascended and retain their original data.
+- Apply the same non-destructive migration, without warnings for high stats, to the browser-stored roster and imported character files.
 
 !!Append!! i want demigods with higher ap to be possible, but then it should just say like ascended or something, maybe change some shit to gold or glowing  -  K
 ## 2. Rank-based proficiency entries
@@ -48,17 +47,9 @@ When loading saved characters or importing character JSON:
 - Make any already-learned marked ability free at those ranks, even if it no longer matches the character's domains. Recalculate spent AP and MP on load, import, and rank change, keeping the original allowance and purchase records. A lower rank restores the normal costs for saved purchases and suspends abilities acquired through the free list until the rank qualifies again.
 - Free abilities keep their listed PotD costs and are available in Play without spending preparation points. An overlapping legacy keeps its legacy effect and appears once.
 
-## 4. Rank filter and character compatibility
+## 4. AP-based rank and character compatibility
 
-Add a rank-filter control at the top of the character manager and in the Manage Chronicles roster view. When enabled in the roster view, show only saved characters whose AP allowance falls within the selected rank's band.
-
-When the active character does not fit the selected rank/AP grouping, explain the mismatch and offer these actions:
-
-1. Edit the current character.
-2. Select a saved character that fits the grouping.
-3. Create a new character.
-
-Do not silently change a character's AP or stats merely to make it fit the selected filter.
+Use the small rank dropdown in the top bar to choose a band; it sets AP to that band's minimum. Change AP with the existing Ability Points controls, where the derived rank and range are also shown. AP changes determine the rank and its normal mechanics; None leaves AP unset. The roster shows all saved characters and their derived ranks; there is no rank filter.
 
 ## 5. Personal quest, retirement, and legacy
 
@@ -97,11 +88,12 @@ Updated 1 December 2026. The requirements above retain the original design discu
 
 ### Completed
 
-- Rank selection controls the AP band. AP edits cannot cross bands without an explicit rank change. Rank and range appear prominently in creation and play.
-- Rank-dependent attribute caps, warnings for existing saves, Ascended allowances, and rank-aware randomization.
+- Rank selection sets the matching AP band, and AP changes update rank automatically. Rank and range appear in the top header, by Ability Points, and in play.
+- Blank AP supports a None/scratch character. Play-mode AP gains stop at the current rank's maximum.
+- Attribute caps for manual increases, with raw Randomize rolls and no warnings or rank-change blocks for existing high stats. Ascended allowances are supported; the separate stats-only roll control is removed.
 - Rank proficiency entries, Focus from Rank 2, doubled trained stat modifiers, and removal of the visible general proficiency value.
 - Supplied Tier 1 free abilities marked in both catalogs, a domain-filtered Free Abilities vault, persisted player choices, automatic cost recalculation for prior purchases, rank downgrade handling, and preparation bypass at eligible ranks.
-- Rank filters and mismatch choices in the manager and roster.
+- The saved roster shows each character's derived rank without a rank filter.
 - Personal quest designation, retirement confirmation, persisted retirement stamp, and removal of new quest proficiency rewards.
 - Optional exclusive death/retirement legacy creation, free ability selection, death legacy PotD waiver, and table-agreed retirement boon text.
 - Default Elysium styling, central portrait and attribute layout, distinct Edit/Play views, portrait upload/removal, parentage, pantheon gift, domains, focus, named attacks and character footnotes.

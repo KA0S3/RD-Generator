@@ -50,7 +50,7 @@
 .chronicle-dialog button:disabled { opacity: .5; cursor: default; }
 .chronicle-actions .chronicle-primary { background: #c3ade8; color: #241735; border-color: #c3ade8; font-weight: 750; }
 
-.chronicle-control, .rank-fields label, .legacy-panel label, .quest-selector {
+.chronicle-control, .legacy-panel label, .quest-selector {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -58,7 +58,7 @@
     font-size: .85rem;
 }
 
-.chronicle-control select, .rank-fields input, .rank-fields select, .rank-entry input,
+.chronicle-control select, .rank-entry input,
 .rank-entry select, .legacy-panel select, .legacy-search input, .legacy-search select,
 .legacy-panel input, .quest-selector select, .attribute-score {
     min-width: 0;
@@ -134,14 +134,11 @@
 }
 .identity-card:has(.retired-stamp) .rank-identity { padding-inline-end: clamp(6rem, 15vw, 10rem); }
 
-.rank-panel, .legacy-panel, .rank-entry-panel { width: 100%; min-width: 0; }
+.legacy-panel, .rank-entry-panel { width: 100%; min-width: 0; }
 .character-options { display: grid; gap: 1rem; min-width: 0; }
 .character-options:not(:has(.parchment-card)) { display: none; }
-.rank-panel h2, .legacy-panel h2, .rank-entry-panel h2 { margin-bottom: .65rem; font-weight: 750; }
-.rank-panel p, .legacy-panel p { margin-top: .5rem; font-size: .84rem; }
-.rank-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(4.8rem, .42fr); gap: .6rem; }
-.rank-fields label { display: grid; }
-.rank-fields select, .rank-fields input { width: 100%; }
+.legacy-panel h2, .rank-entry-panel h2 { margin-bottom: .65rem; font-weight: 750; }
+.legacy-panel p { margin-top: .5rem; font-size: .84rem; }
 .rank-entry { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(6rem, .65fr); gap: .45rem; align-items: center; margin-top: .45rem; font-size: .85rem; }
 .rank-entry > span { font-size: .75rem; }
 .legacy-panel > * + * { margin-top: .5rem; }
@@ -149,7 +146,7 @@
 .legacy-panel p { overflow-wrap: anywhere; }
 .attribute-score { width: min(100%, 3.2rem); padding-inline: .2rem; text-align: center; appearance: textfield; }
 .attribute-score::-webkit-inner-spin-button { appearance: none; }
-.roster-rank, .roster-filter, .quest-selector, .retire-action { margin-top: .5rem; }
+.roster-rank, .quest-selector, .retire-action { margin-top: .5rem; }
 .quest-selector select { max-width: 100%; }
 .retire-action { color: #ffe0e4 !important; background: #602238 !important; border-color: #ac566b !important; }
 .chronicle-overlay {
@@ -264,12 +261,12 @@ body:has([data-theme="elysium"]) {
     color: var(--control-text);
 }
 [data-theme="elysium"] :is([data-play-panel="vitals"], [data-play-panel="power"], .legacy-panel) { --panel-accent: #73a594; }
-[data-theme="elysium"] :is(.rank-panel, [data-play-panel="attributes"], [data-play-panel="armour"]) { --panel-accent: #b3976e; }
+[data-theme="elysium"] :is([data-play-panel="attributes"], [data-play-panel="armour"]) { --panel-accent: #b3976e; }
 [data-theme="elysium"] :is(.rank-entry-panel, [data-play-panel="skills"], #character-journal .parchment-card) { --panel-accent: #ad7f99; }
 [data-theme="elysium"] .identity-card:has([data-rank="ascended"]) { --panel-accent: #dfb965; }
 [data-theme="elysium"] .serif-title { color: var(--amethyst); text-shadow: none; }
 [data-theme="elysium"] :is([data-play-panel="vitals"], [data-play-panel="power"], .legacy-panel) .serif-title { color: var(--mint); }
-[data-theme="elysium"] :is(.rank-panel, [data-play-panel="attributes"], [data-play-panel="armour"]) .serif-title { color: var(--gold); }
+[data-theme="elysium"] :is([data-play-panel="attributes"], [data-play-panel="armour"]) .serif-title { color: var(--gold); }
 [data-theme="elysium"] :is(.rank-entry-panel, [data-play-panel="skills"], #character-journal) .serif-title { color: var(--rose); }
 [data-theme="elysium"] .text-\[\#ebd9b9\], [data-theme="elysium"] .text-\[\#d6c6ad\] { color: var(--control-text); }
 [data-theme="elysium"] .text-\[\#cba871\] { color: var(--gold); }
@@ -319,7 +316,7 @@ body:has([data-theme="elysium"]) {
     [data-theme="elysium"] .character-options { display: contents; }
     [data-theme="elysium"] .play-layout .parchment-card { width: 100%; }
     [data-theme="elysium"] [data-play-panel="identity"] { order: 0; }
-    [data-theme="elysium"] .rank-panel, [data-theme="elysium"] [data-play-panel="vitals"] { order: 1; }
+    [data-theme="elysium"] [data-play-panel="vitals"] { order: 1; }
     [data-theme="elysium"] [data-play-panel="power"] { order: 2; }
     [data-theme="elysium"] [data-play-panel="attributes"] { order: 3; }
     [data-theme="elysium"] .legacy-panel { order: 4; }

@@ -556,21 +556,22 @@
             <div class="chronicle-shell max-w-7xl mx-auto w-full relative">
                 
                 <header class="chronicle-controls no-print">
-                    <div class="chronicle-brand"><span class="rank-badge" :data-rank="characterRank?.id">{{ characterRank?.label }}  /  {{ characterRank?.range }}</span>
+                    <div class="chronicle-brand">
+                        <span class="rank-badge" :data-rank="characterRank?.id">{{ characterRank?.label || 'No rank' }}  /  {{ characterRank?.range || 'Set AP to determine rank' }}</span>
                         <button id="app-title" type="button" ondblclick="toggleSystemView()" title="Double-click to open the monster manager">
                             <i class="fa-solid fa-scroll" aria-hidden="true"></i> Demigods &amp; Derails
                         </button>
                         <span v-if="saveIndicator" class="chronicle-saved" role="status">Saved</span>
                     </div>
                     <div class="chronicle-actions">
-                        <label class="chronicle-control">Rank filter
-                            <select v-model="rankFilter" aria-label="Rank filter">
-                                <option value="all">All ranks</option>
+                        <label v-if="currentMode === 'edit'" class="chronicle-control">Rank
+                            <select :value="characterRank?.id || ''" aria-label="Character rank" @change="selectRank($event.target.value); $event.target.value = characterRank?.id || ''">
+                                <option value="">None</option>
                                 <option v-for="band in rankBands" :key="band.id" :value="band.id">{{ band.label }} · {{ band.range }}</option>
                             </select>
                         </label>
                         <button type="button" @click="manageModalOpen = true"><i class="fa-solid fa-book" aria-hidden="true"></i> Manage Chronicles</button>
-                        <button type="button" v-if="currentMode === 'edit'" @click="randomizeAll" title="Randomize identity, attributes and starting equipment for this rank"><i class="fa-solid fa-dice" aria-hidden="true"></i> Randomize</button>
+                        <button type="button" v-if="currentMode === 'edit'" @click="randomizeAll" title="Randomize identity, attributes and starting equipment"><i class="fa-solid fa-dice" aria-hidden="true"></i> Randomize</button>
                         <button type="button" v-if="currentMode === 'play' && currentTheme === 'relic'" data-layout-action="battle" aria-pressed="false">Battle layout</button>
                         <button type="button" v-if="currentMode === 'play' && currentTheme !== 'elysium'" @click="triggerUnleash">Unleash</button>
                         <button type="button" v-if="currentMode === 'edit'" class="chronicle-primary" @click="enterPlayMode">Enter Play <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
@@ -623,18 +624,15 @@
                     </nav>
                 </template>
 
-                <section v-if="rankMismatch || migrationWarnings.length || rankMessage" class="rank-notice no-print" aria-label="Rank compatibility">
+                <section v-if="migrationWarnings.length || rankMessage" class="rank-notice no-print" aria-label="Character notice">
                     <div role="status">
-                        <p v-if="rankMismatch"><strong>{{ char.name || 'This character' }}</strong> is {{ characterRank?.label || 'unranked' }} with {{ char.startingAp }} total AP. The filter is set to {{ selectedFilterRank.label }} ({{ selectedFilterRank.range }}).</p>
                         <template v-if="migrationWarnings.length">
-                            <p><strong>{{ characterRank?.label || 'Unranked' }} · Saved character needs review</strong></p>
+                            <p><strong>Character stats need review</strong></p>
                             <ul><li v-for="warning in migrationWarnings" :key="warning">{{ warning }}</li></ul>
                         </template>
                         <p v-if="rankMessage">{{ rankMessage }}</p>
                     </div>
-                    <div v-if="rankMismatch || migrationWarnings.length" class="rank-notice-actions">
-                        <button type="button" v-if="currentMode === 'edit'" @click="editRank">Edit current character</button>
-                        <button type="button" v-else @click="rankFilter = 'all'; manageModalOpen = true">Manage current character</button>
+                    <div v-if="migrationWarnings.length" class="rank-notice-actions">
                         <button type="button" @click="manageModalOpen = true">Select a saved character</button>
                         <button type="button" @click="createNewCharacter">Create a new character</button>
                     </div>
@@ -1066,11 +1064,8 @@
                                     <h3 class="serif-title font-bold text-sm lg:text-base text-[#cba871] uppercase tracking-widest">Attributes</h3>
                                     <div class="flex gap-2 items-center">
                                         <span v-if="currentMode === 'edit'" class="text-xs font-bold text-[#a3947c] bg-black/40 px-2 py-1 rounded border border-[#6b5233]/40 shadow-sm">
-                                            Stats: {{ totalStats }}{{ characterRank?.total ? ' / ' + characterRank.total : '' }}
+                                            Stats: {{ totalStats }}{{ characterRank?.total ? ' / ' + characterRank.total + ' total · ' + characterRank.individual + ' max each' : '' }}
                                         </span>
-                                        <button v-if="currentMode === 'edit'" @click="randomizeStats" class="text-xs bg-indigo-900/20 text-indigo-300 px-2 py-1 rounded border border-indigo-900/40 hover:bg-indigo-900/40 transition-colors cursor-pointer no-print font-bold shadow-sm">
-                                            <i class="fa-solid fa-dice"></i> Roll
-                                        </button>
                                         <div v-if="completedQuests.length" class="text-[10px] font-bold text-amber-300/80 bg-black/40 px-2 py-1 rounded border border-amber-800/40 shadow-sm" title="Completed Divine Quests">
                                             <i class="fa-solid fa-award mr-1"></i>{{ completedQuests.length }} Quest{{ completedQuests.length === 1 ? '' : 's' }}
                                         </div>
@@ -1087,7 +1082,7 @@
                                                 <button v-if="currentMode === 'edit'" :aria-label="'Decrease ' + statFullName(stat)" :disabled="score <= 1" @click="adjustStat(stat, -1)" class="w-5 h-5 bg-[#241c14] border border-[#4a3a2a] text-[#cba871] rounded font-bold text-xs hover:bg-black hover:text-white no-print flex items-center justify-center transition-colors disabled:opacity-40">-</button>
                                                 <input v-if="currentMode === 'edit'" class="attribute-score" type="number" min="1" :max="characterRank?.individual" :aria-label="statFullName(stat) + ' score'" :value="score" @change="setStat(stat, Number($event.target.value)); $event.target.value = char.stats[stat]">
                                                 <span v-else class="w-8 text-center text-sm font-bold text-[#d6c6ad]">{{ stat === 'speed' ? effectiveDex : score }}</span>
-                                                <button v-if="currentMode === 'edit'" :aria-label="'Increase ' + statFullName(stat)" :disabled="!characterRank || score >= characterRank.individual || totalStats >= characterRank.total" @click="adjustStat(stat, 1)" class="w-5 h-5 bg-[#241c14] border border-[#4a3a2a] text-[#cba871] rounded font-bold text-xs hover:bg-black hover:text-white no-print flex items-center justify-center transition-colors disabled:opacity-40">+</button>
+                                                <button v-if="currentMode === 'edit'" :aria-label="'Increase ' + statFullName(stat)" :disabled="characterRank && (score >= characterRank.individual || totalStats >= characterRank.total)" @click="adjustStat(stat, 1)" class="w-5 h-5 bg-[#241c14] border border-[#4a3a2a] text-[#cba871] rounded font-bold text-xs hover:bg-black hover:text-white no-print flex items-center justify-center transition-colors disabled:opacity-40">+</button>
                                             </div>
                                         </div>
                                         <div v-if="stat === 'speed' && char.equippedArmour !== 'Unarmoured'" class="text-[10px] text-red-400/80 font-bold mt-2 text-center bg-black/40 rounded px-1 tracking-wider border border-red-900/30 py-0.5">
@@ -1097,23 +1092,6 @@
                                 </div>
                             </div>
 <aside class="character-options">
-                            <section v-if="currentMode === 'edit'" id="character-rank-panel" class="parchment-card rank-panel p-4">
-                                <h2 class="serif-title">Rank &amp; Allowance</h2>
-                                <div class="rank-fields">
-                                    <label>Rank band
-                                        <select :value="characterRank?.id || ''" @change="selectRank($event.target.value); $event.target.value = characterRank?.id || ''">
-                                            <option v-if="!characterRank" value="">Select rank</option>
-                                            <option v-for="band in rankBands" :key="band.id" :value="band.id">{{ band.label }} · {{ band.range }}</option>
-                                        </select>
-                                    </label>
-                                    <label>Total AP
-                                        <input type="number" :min="characterRank?.min ?? 0" :max="Number.isFinite(characterRank?.max) ? characterRank.max : undefined" step="1" :value="char.startingAp" @change="setAllowance($event.target.value); $event.target.value = char.startingAp">
-                                    </label>
-                                </div>
-                                <p v-if="characterRank?.total">{{ characterRank.total }} total attribute cap · {{ characterRank.individual }} per attribute</p>
-                                <p v-else-if="characterRank?.id === 'ascended'">Ascended attribute caps are open for table play.</p>
-                            </section>
-
                             <section v-if="canEditLegacy || (currentMode === 'play' && legacyAbility)" class="parchment-card legacy-panel p-4">
                                 <h2 class="serif-title">{{ currentMode === 'edit' ? 'Legacy' : 'Inherited Ability' }}</h2>
                                 <template v-if="canEditLegacy">
@@ -1416,7 +1394,8 @@
                                         </div>
                                         <span class="serif-title text-[9px] font-bold tracking-widest text-[#8b6d43] uppercase block leading-none mb-1">Ability Pts</span>
                                         <div class="text-xl font-black text-[#ebd9b9] font-serif flex items-center justify-center leading-none">
-                                            {{ remainingAp }}<span class="text-sm text-[#6b5233] mx-1">/</span>{{ char.startingAp }}
+                                            {{ remainingAp }}<span class="text-sm text-[#6b5233] mx-1">/</span>{{ char.startingAp === '' ? 0 : char.startingAp }}
+                                            <span class="text-[9px] text-[#cba871] border-l border-[#4a3a2a] pl-2 ml-2 whitespace-nowrap">{{ characterRank?.label || 'No rank' }}<span v-if="characterRank"> · {{ characterRank.range }}</span></span>
                                         </div>
                                         <div v-if="abilityApOverLimit" role="alert" class="text-[9px] text-red-300 font-bold mt-1">Current AP allowance exceeded.</div>
                                     </div>
@@ -1430,12 +1409,14 @@
                                         <button aria-label="Decrease total AP" @click="adjustTotalAp(-1)" class="w-5 h-5 bg-[#241c14] text-[#cba871] rounded font-bold text-xs hover:bg-black hover:text-white flex items-center justify-center border border-[#4a3a2a] shadow">-</button>
                                     </div>
                                     <div v-else class="relative w-24 border-l border-[#4a3a2a] pl-3 ml-1">
-                                        <button @click="handleApClick" 
+                                        <button @click="handleApClick" :disabled="!canGainAp"
+                                                :title="canGainAp ? 'Confirm each earned AP.' : 'Rank AP cap reached. Change rank in Edit mode to continue.'"
                                                 :class="apPromptActive ? 'bg-teal-900/60 text-white border-teal-500 animate-pulse' : 'bg-black/30 text-[#8b6d43] border-[#4a3a2a] hover:bg-black hover:text-[#cba871]'"
-                                                class="w-full text-center text-[9px] font-bold uppercase tracking-widest border py-1.5 px-1 rounded transition-all cursor-pointer shadow">
+                                                class="w-full text-center text-[9px] font-bold uppercase tracking-widest border py-1.5 px-1 rounded transition-all cursor-pointer shadow disabled:opacity-40 disabled:cursor-not-allowed">
                                             <span v-if="!apPromptActive"><i class="fa-solid fa-angles-up mr-1"></i> Gain AP</span>
                                             <span v-else>Confirm (+1)?</span>
                                         </button>
+                                        <span v-if="!canGainAp" class="block text-[8px] text-amber-200/80 text-center mt-1">Rank AP cap reached</span>
                                         <div v-if="apConfirmationMessage" class="absolute top-0 left-0 w-full h-full flex items-center justify-center bg-teal-900/90 text-teal-200 text-[10px] font-bold rounded z-10 pointer-events-none">
                                             Manifested!
                                         </div>
@@ -1727,15 +1708,9 @@
 
                         <div class="space-y-3">
                             <h3 class="text-sm text-[#8b6d43] font-bold uppercase tracking-widest mb-2 border-b border-[#4a3a2a] pb-1">Saved Roster (Browser Storage)</h3>
-                            <label class="chronicle-control roster-filter">Rank filter
-                                <select v-model="rankFilter" aria-label="Roster rank filter">
-                                    <option value="all">All ranks</option>
-                                    <option v-for="band in rankBands" :key="band.id" :value="band.id">{{ band.label }} · {{ band.range }}</option>
-                                </select>
-                            </label>
-                            <div v-if="filteredRoster.length === 0" class="text-sm">No saved characters match this filter.</div>
+                            <div v-if="roster.length === 0" class="text-sm">No saved characters yet.</div>
                             
-                            <div v-for="c in filteredRoster" :key="c.id" class="modal-section flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-black/40 p-4 rounded border border-[#4a3a2a] shadow-sm hover:border-[#6b5233] transition-colors">
+                            <div v-for="c in roster" :key="c.id" class="modal-section flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-black/40 p-4 rounded border border-[#4a3a2a] shadow-sm hover:border-[#6b5233] transition-colors">
                                 <div>
                                     <div class="font-black text-[#ebd9b9] text-base flex items-center gap-2 uppercase">
                                         {{ c.name || 'Unnamed Hero' }} 
@@ -2077,7 +2052,7 @@ const expandedAbilityId = ref(null);
         });
 
         // --- 2. State References ---
-        const char = ref(getBlankChar());
+        const char = ref(getBlankChar(''));
         const roster = ref([]);
         const currentMode = ref("edit");
         
@@ -2086,7 +2061,6 @@ const expandedAbilityId = ref(null);
             const god = availableGods.value.find(record => record.name === char.value.parent);
             return god ? [...new Set([god.primary, god.secondary, ...(god.tertiary || [])].filter(Boolean))] : [];
         });
-        const rankFilter = ref('all');
         const rankMessage = ref('');
         const legacyPickerOpen = ref(false);
         const legacySearch = ref('');
@@ -2097,10 +2071,6 @@ const expandedAbilityId = ref(null);
         const isRankFreeAbility = (ability) => hasRankFreeAbilities.value && rankFreeCatalog.has(ability.name);
         // Keep the original purchases in the save so changing rank can restore their normal costs.
         const purchasedAbilities = computed(() => char.value.learnedAbilities.filter(ability => !isRankFreeAbility(ability)));
-        const rankMatches = (character) => rankFilter.value === 'all' || rankFor(character.startingAp)?.id === rankFilter.value;
-        const filteredRoster = computed(() => roster.value.filter(rankMatches));
-        const rankMismatch = computed(() => !rankMatches(char.value));
-        const selectedFilterRank = computed(() => rankBands.find(rank => rank.id === rankFilter.value));
         const rankEntries = computed(() => char.value.rankEntries.slice(0, characterRank.value?.entries || 0));
         const focusAvailable = computed(() => (characterRank.value?.entries || 0) >= 2);
         const retirementSources = computed(() => roster.value.filter(character => character.id !== char.value.id
@@ -2191,12 +2161,9 @@ localStorage.setItem('myth_active_char_id', newVal.id);
 
         // --- 4. Computed Properties ---
         const totalStats = computed(() => sumStats(char.value.stats));
-        const statWarnings = (character, rank = rankFor(character.startingAp)) => {
-            if (!rank) return ['Set a non-negative whole-number AP allowance to determine this character’s rank.'];
+        const statWarnings = (character) => {
             const warnings = [];
-            if (sumStats(character.stats) > rank.total) warnings.push(`Stat total ${sumStats(character.stats)} exceeds the cap of ${rank.total}.`);
             for (const [stat, score] of Object.entries(character.stats)) {
-                if (score > rank.individual) warnings.push(`${statFullName(stat)} ${score} exceeds the individual cap of ${rank.individual}.`);
                 if (score < 1 || !Number.isInteger(score)) warnings.push(`${statFullName(stat)} must be a whole number of at least 1.`);
             }
             return warnings;
@@ -2219,7 +2186,13 @@ localStorage.setItem('myth_active_char_id', newVal.id);
         const magicPointsSpent = computed(() => Math.min(magicAbilityApSpent.value, magicPoints.value));
         const remainingMagicPoints = computed(() => Math.max(0, magicPoints.value - magicAbilityApSpent.value));
         const spentAp = computed(() => abilityApCost(purchasedAbilities.value) + (char.value.weaponMastery || []).length);
-        const remainingAp = computed(() => char.value.startingAp - spentAp.value);
+        const totalApAllowance = computed(() => char.value.startingAp === '' || char.value.startingAp == null
+            ? 0 : Number(char.value.startingAp));
+        const remainingAp = computed(() => totalApAllowance.value - spentAp.value);
+        const canGainAp = computed(() => {
+            if (!characterRank.value) return char.value.startingAp === '';
+            return totalApAllowance.value < characterRank.value.max;
+        });
 
         const effectiveDex = computed(() => {
             const armor = typeof armourRegistry !== 'undefined' ? armourRegistry.find(a => a.tier === char.value.equippedArmour) : null;
@@ -2262,7 +2235,7 @@ localStorage.setItem('myth_active_char_id', newVal.id);
         const sortedLearnedAbilities = computed(() => sortAbilitiesByTierAndName(purchasedAbilities.value));
         const unleashedAbilities = computed(() => sortAbilitiesByTierAndName([...purchasedAbilities.value, ...freeAbilities.value]));
         const preparedMagicOverLimit = computed(() => preparedMagicSpent.value > preparedMagicBudget.value);
-        const abilityApOverLimit = computed(() => spentAp.value > Number(char.value.startingAp || 0));
+        const abilityApOverLimit = computed(() => spentAp.value > totalApAllowance.value);
         const potdCapacity = computed(() => 6 + (magicSelection.value?.type === 'Influential Magic' ? Math.max(0, influenceModifier.value) : 0));
         const activePotdCount = computed(() => (char.value.potd || []).filter(Boolean).length);
         const resizePotd = (capacity, previous = 0) => {
@@ -2593,8 +2566,8 @@ localStorage.setItem('myth_active_char_id', newVal.id);
             if (currentMode.value !== 'edit') return false;
             const previous = char.value.stats[stat];
             const rank = characterRank.value;
-            if (!rank || !Number.isSafeInteger(nextValue) || nextValue < 1) return false;
-            if (nextValue > previous && (nextValue > rank.individual
+            if (!Number.isSafeInteger(nextValue) || nextValue < 1) return false;
+            if (rank && nextValue > previous && (nextValue > rank.individual
                 || totalStats.value - previous + nextValue > rank.total)) return false;
             char.value.stats[stat] = nextValue;
             return true;
@@ -2605,24 +2578,17 @@ localStorage.setItem('myth_active_char_id', newVal.id);
             setStat(stat, Math.max(1, next));
         };
 
-        const randomizeStats = () => {
-            if (currentMode.value !== 'edit' || !characterRank.value) return false;
-            const cap = characterRank.value.total ?? rankBands[3].total;
+        const rollStats = () => {
+            if (currentMode.value !== 'edit') return false;
             const rollStat = () => Array.from({ length: 6 }, () => Math.floor(Math.random() * 4) + 1)
                 .sort((a, b) => a - b).slice(1).reduce((sum, roll) => sum + roll, 0);
             const scores = Object.fromEntries(Object.keys(char.value.stats).map(stat => [stat, rollStat()]));
-            let excess = sumStats(scores) - cap;
-            while (excess > 0) {
-                const candidates = Object.keys(scores).filter(stat => scores[stat] > 5);
-                scores[candidates[Math.floor(Math.random() * candidates.length)]]--;
-                excess--;
-            }
             char.value.stats = scores;
             return true;
         };
 
         const randomizeAll = () => {
-            if (!randomizeStats()) return;
+            if (!rollStats()) return;
             
             // Add this to your randomize properties list
             if (typeof armourRegistry !== 'undefined' && armourRegistry.length > 0) {
@@ -2756,19 +2722,16 @@ const calcDivineDC = () => {
             }
         };
 
-        const setAllowance = (nextAp, changingRank = false) => {
+        const setAllowance = (nextAp) => {
+            if (nextAp === '' && currentMode.value === 'edit') {
+                char.value.startingAp = '';
+                ensureRankEntries(char.value);
+                rankMessage.value = '';
+                return true;
+            }
             const nextRank = rankFor(nextAp);
             if (!nextRank) {
                 rankMessage.value = 'Enter a non-negative whole-number AP allowance.';
-                return false;
-            }
-            const oldRank = characterRank.value;
-            if (!changingRank && oldRank && nextRank.id !== oldRank.id) {
-                rankMessage.value = 'Select a different rank first. ' + oldRank.label + ' allows ' + oldRank.range + '.';
-                return false;
-            }
-            if (oldRank && nextRank.min < oldRank.min && statWarnings(char.value, nextRank).length) {
-                rankMessage.value = nextRank.label + ' requires lower attributes. ' + statWarnings(char.value, nextRank).join(' ');
                 return false;
             }
             char.value.startingAp = Number(nextAp);
@@ -2778,21 +2741,33 @@ const calcDivineDC = () => {
         };
         const adjustTotalAp = (amount) => {
             if (currentMode.value !== 'edit') return;
+            if (char.value.startingAp === '' && amount < 0) return;
             const next = Math.max(0, Number(char.value.startingAp) + amount);
             setAllowance(next);
         };
         const selectRank = (id) => {
+            if (currentMode.value !== 'edit') return;
+            if (!id) {
+                char.value.startingAp = '';
+                ensureRankEntries(char.value);
+                rankMessage.value = '';
+                return;
+            }
             const rank = rankBands.find(band => band.id === id);
-            if (rank && currentMode.value === 'edit' && characterRank.value?.id !== id) setAllowance(rank.min, true);
+            if (rank && characterRank.value?.id !== id) setAllowance(rank.min);
         };
 
         const handleApClick = () => {
+            if (!canGainAp.value) {
+                apPromptActive.value = false;
+                return;
+            }
             if (!apPromptActive.value) {
                 apPromptActive.value = true;
                 return;
             }
             apPromptActive.value = false;
-            if (!characterRank.value || !setAllowance(Number(char.value.startingAp) + 1, true)) return;
+            if (!setAllowance(totalApAllowance.value + 1)) return;
             apConfirmationMessage.value = true;
             setTimeout(() => { apConfirmationMessage.value = false; }, 2000);
         };
@@ -3137,19 +3112,13 @@ const calcDivineDC = () => {
         };
 
         const createNewCharacter = () => {
-            activateCharacter(getBlankChar(selectedFilterRank.value?.min ?? 3));
+            activateCharacter(getBlankChar(''));
             currentMode.value = 'edit';
         };
 
         const editCharacter = (id) => {
             loadCharacter(id);
             currentMode.value = 'edit';
-        };
-
-        const editRank = async () => {
-            editCharacter(char.value.id);
-            await nextTick();
-            document.getElementById('character-rank-panel')?.scrollIntoView({ block: 'center' });
         };
 
         const exportCurrent = () => {
@@ -3260,8 +3229,9 @@ onMounted(() => {
             activeRulesTab,
             weaponTraits: typeof weaponTraits !== 'undefined' ? weaponTraits : {},     
             weaponEffects: typeof weaponEffects !== 'undefined' ? weaponEffects : {},   
-            totalStats, effectiveDex, rankBands, rankFor, rankFilter, characterRank, rankMismatch, selectedFilterRank, filteredRoster,
-            rankMessage, rankEntries, focusAvailable, statWarnings, migrationWarnings, selectRank, setAllowance, setStat, editRank,
+            totalStats, effectiveDex, rankBands, rankFor, characterRank,
+            canGainAp,
+            rankMessage, rankEntries, focusAvailable, statWarnings, migrationWarnings, selectRank, setAllowance, setStat,
             heroDomains,
             personalQuest, canRetire, retirePromptOpen, assignPersonalQuest, confirmRetirement, retirementSources,
             canEditLegacy, legacyPickerOpen, legacySearch, legacyTier, legacyAbility, legacyChoices, setLegacyType,
@@ -3271,7 +3241,7 @@ onMounted(() => {
             hasRankFreeAbilities, visibleVaultAbilities, learnFreeAbility, removeFreeAbility,
             eligibleVaultAbilities, randomizableVaultAbilities,
             availableGods, activeWeapons, carriedWeaponRecords, carriedWeaponOptions, weaponTrainingFor, weaponIsProficient, learnedAbilitiesByTier, filteredShopAbilities, codexDomains, codexCosts, codexActions, filteredCodexAbilities, activeQuests, completedQuests, calcMod, formatModifier, statFullName, highlightText,
-            adjustStat, randomizeStats, randomizeAll, changePantheon, changeParent, setWoundState, 
+            adjustStat, randomizeAll, changePantheon, changeParent, setWoundState, 
             getWoundClass, getFatigueClass, addSkill, removeSkill, toggleSkillTick, calcDefenseBonus, 
             adjustTotalAp, handleApClick, decreaseActivePotd, increaseActivePotd,
             togglePotd, replenishPotd, executePurchase, refundAbility, randomizeAbilities, triggerUnleash, enterPlayMode, 

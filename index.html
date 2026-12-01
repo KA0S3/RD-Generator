@@ -1405,8 +1405,8 @@
                                     </div>
                                     
                                     <div v-if="currentMode === 'edit'" class="flex flex-col gap-1 border-l border-[#4a3a2a] pl-3 ml-1">
-                                        <button aria-label="Increase total AP" @click="adjustTotalAp(1)" class="w-5 h-5 bg-[#241c14] text-[#cba871] rounded font-bold text-xs hover:bg-black hover:text-white flex items-center justify-center border border-[#4a3a2a] shadow">+</button>
-                                        <button aria-label="Decrease total AP" @click="adjustTotalAp(-1)" class="w-5 h-5 bg-[#241c14] text-[#cba871] rounded font-bold text-xs hover:bg-black hover:text-white flex items-center justify-center border border-[#4a3a2a] shadow">-</button>
+                                        <button aria-label="Increase total AP" :disabled="!canAdjustTotalApUp" @click="adjustTotalAp(1)" class="w-5 h-5 bg-[#241c14] text-[#cba871] rounded font-bold text-xs hover:bg-black hover:text-white flex items-center justify-center border border-[#4a3a2a] shadow disabled:opacity-40 disabled:cursor-not-allowed">+</button>
+                                        <button aria-label="Decrease total AP" :disabled="!canAdjustTotalApDown" @click="adjustTotalAp(-1)" class="w-5 h-5 bg-[#241c14] text-[#cba871] rounded font-bold text-xs hover:bg-black hover:text-white flex items-center justify-center border border-[#4a3a2a] shadow disabled:opacity-40 disabled:cursor-not-allowed">-</button>
                                     </div>
                                     <div v-else class="relative w-24 border-l border-[#4a3a2a] pl-3 ml-1">
                                         <button @click="handleApClick" :disabled="!canGainAp"
@@ -2193,6 +2193,10 @@ localStorage.setItem('myth_active_char_id', newVal.id);
             if (!characterRank.value) return char.value.startingAp === '';
             return totalApAllowance.value < characterRank.value.max;
         });
+        const canAdjustTotalApUp = computed(() => !characterRank.value
+            || totalApAllowance.value < characterRank.value.max);
+        const canAdjustTotalApDown = computed(() => !!characterRank.value
+            && totalApAllowance.value > characterRank.value.min);
 
         const effectiveDex = computed(() => {
             const armor = typeof armourRegistry !== 'undefined' ? armourRegistry.find(a => a.tier === char.value.equippedArmour) : null;
@@ -2589,6 +2593,13 @@ localStorage.setItem('myth_active_char_id', newVal.id);
 
         const randomizeAll = () => {
             if (!rollStats()) return;
+            if (!characterRank.value) {
+                const rank = rankBands[Math.floor(Math.random() * rankBands.length)];
+                const allowance = Number.isFinite(rank.max)
+                    ? rank.min + Math.floor(Math.random() * (rank.max - rank.min + 1))
+                    : rank.min;
+                setAllowance(allowance, true);
+            }
             
             // Add this to your randomize properties list
             if (typeof armourRegistry !== 'undefined' && armourRegistry.length > 0) {
@@ -2722,7 +2733,7 @@ const calcDivineDC = () => {
             }
         };
 
-        const setAllowance = (nextAp) => {
+        const setAllowance = (nextAp, changingRank = false) => {
             if (nextAp === '' && currentMode.value === 'edit') {
                 char.value.startingAp = '';
                 ensureRankEntries(char.value);
@@ -2732,6 +2743,11 @@ const calcDivineDC = () => {
             const nextRank = rankFor(nextAp);
             if (!nextRank) {
                 rankMessage.value = 'Enter a non-negative whole-number AP allowance.';
+                return false;
+            }
+            const oldRank = characterRank.value;
+            if (!changingRank && oldRank && oldRank.id !== nextRank.id) {
+                rankMessage.value = 'This AP range is locked to ' + oldRank.label + ' (' + oldRank.range + '). Choose another rank from the top dropdown to change bands.';
                 return false;
             }
             char.value.startingAp = Number(nextAp);
@@ -2754,7 +2770,7 @@ const calcDivineDC = () => {
                 return;
             }
             const rank = rankBands.find(band => band.id === id);
-            if (rank && characterRank.value?.id !== id) setAllowance(rank.min);
+            if (rank && characterRank.value?.id !== id) setAllowance(rank.min, true);
         };
 
         const handleApClick = () => {
@@ -3230,7 +3246,7 @@ onMounted(() => {
             weaponTraits: typeof weaponTraits !== 'undefined' ? weaponTraits : {},     
             weaponEffects: typeof weaponEffects !== 'undefined' ? weaponEffects : {},   
             totalStats, effectiveDex, rankBands, rankFor, characterRank,
-            canGainAp,
+            canGainAp, canAdjustTotalApUp, canAdjustTotalApDown,
             rankMessage, rankEntries, focusAvailable, statWarnings, migrationWarnings, selectRank, setAllowance, setStat,
             heroDomains,
             personalQuest, canRetire, retirePromptOpen, assignPersonalQuest, confirmRetirement, retirementSources,

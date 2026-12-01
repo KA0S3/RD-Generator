@@ -13,7 +13,7 @@ Open `index.html` for characters or `MGEN.html` for monsters. The apps can run f
 
 ## Rank and abilities
 
-In Edit/Creator, use the small rank dropdown in the top bar to choose a band; it sets AP to that band's minimum. Change AP with the existing Ability Points controls, where the derived rank and range are also shown. AP changes update rank and its normal rules; choosing **None** leaves AP unset. **Randomize** keeps the existing 6d4-drop-lowest roll for each attribute and does not trim the result to rank caps. In Play, AP gains stop at the current rank's maximum; change AP in Edit to move into another rank.
+In Edit/Creator, use the small rank dropdown in the top bar to choose a band; it sets AP to that band's minimum. The existing Ability Points controls show the selected rank and let AP change only within that band's range; choose another rank at the top to change bands. With a rank selected, **Randomize** keeps the existing 6d4-drop-lowest roll for each attribute and does not trim the result or change AP/rank. With **None**, Randomize chooses a band at random and AP within that band; Ascended uses 17 AP. In Play, AP gains stop at the current rank's maximum.
 
 | Rank | Total AP | Total attribute cap | Individual cap | Rank proficiency entries |
 |---|---|---|---|---|

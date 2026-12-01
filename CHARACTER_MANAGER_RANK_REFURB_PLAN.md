@@ -49,7 +49,7 @@ When loading saved characters or importing character JSON:
 
 ## 4. AP-based rank and character compatibility
 
-Use the small rank dropdown in the top bar to choose a band; it sets AP to that band's minimum. Change AP with the existing Ability Points controls, where the derived rank and range are also shown. AP changes determine the rank and its normal mechanics; None leaves AP unset. The roster shows all saved characters and their derived ranks; there is no rank filter.
+Use the small rank dropdown in the top bar to choose a band; it sets AP to that band's minimum. The existing Ability Points controls show the selected rank and allow AP changes only within that band's range. Choose another rank at the top to change bands. With a rank selected, Randomize changes stats only. With None selected, Randomize also chooses a rank band and AP within it; Ascended uses 17 AP. The roster shows all saved characters and their derived ranks; there is no rank filter.
 
 ## 5. Personal quest, retirement, and legacy
 
@@ -88,9 +88,9 @@ Updated 1 December 2026. The requirements above retain the original design discu
 
 ### Completed
 
-- Rank selection sets the matching AP band, and AP changes update rank automatically. Rank and range appear in the top header, by Ability Points, and in play.
-- Blank AP supports a None/scratch character. Play-mode AP gains stop at the current rank's maximum.
-- Attribute caps for manual increases, with raw Randomize rolls and no warnings or rank-change blocks for existing high stats. Ascended allowances are supported; the separate stats-only roll control is removed.
+- Rank selection sets the matching AP band. Ability Points changes stay within the selected band; choose another rank at the top to change bands. Rank and range appear in the top header, by Ability Points, and in play.
+- Blank AP supports a None/scratch character. Play-mode AP gains stop at the current rank's maximum. Randomize preserves AP/rank when a rank is selected.
+- Manual stat increases keep rank-based caps; high saved stats have no warnings or rank-change blocks. Randomize retains 6d4-drop-lowest stats, keeps AP/rank fixed when a rank is selected, and rolls a rank/AP only from None. Ascended allowances are supported; the separate stats-only roll control is removed.
 - Rank proficiency entries, Focus from Rank 2, doubled trained stat modifiers, and removal of the visible general proficiency value.
 - Supplied Tier 1 free abilities marked in both catalogs, a domain-filtered Free Abilities vault, persisted player choices, automatic cost recalculation for prior purchases, rank downgrade handling, and preparation bypass at eligible ranks.
 - The saved roster shows each character's derived rank without a rank filter.

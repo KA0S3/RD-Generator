@@ -29,7 +29,7 @@ For ranked characters, manual stat increases enforce the individual and total at
 
 Tier 1 abilities marked `rankFree` in both catalogs use normal purchase rules at Ranks 1 and 2. At Rank 3, Rank 4 and Ascended, the vault offers matching divine-domain choices under **Free Abilities**. Players choose the abilities to learn.
 
-Already purchased marked abilities become free at qualifying ranks. Original purchase records remain saved. Lowering rank restores purchased abilities' normal costs and suspends choices learned through the free list until the character qualifies again. Free abilities retain their listed PotD costs and bypass spell preparation costs. Overlapping legacy abilities appear once with their legacy effect.
+Already purchased marked abilities become free at qualifying ranks. Original purchase records remain saved, so lowering rank restores their normal costs. Legacy-granted abilities also cost zero AP; if a saved purchase overlaps a legacy grant, it is not double-counted. Free-list choices are suspended below Rank 3 and free abilities retain their listed PotD costs while bypassing spell preparation costs.
 
 Learned Magic tracks AP, MP and preparation separately, with prepared/unprepared lists and replacement controls.
 

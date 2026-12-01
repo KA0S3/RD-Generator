@@ -2069,8 +2069,15 @@ const expandedAbilityId = ref(null);
         const characterRank = computed(() => rankFor(char.value.startingAp));
         const hasRankFreeAbilities = computed(() => characterRank.value?.min >= 9);
         const isRankFreeAbility = (ability) => hasRankFreeAbilities.value && rankFreeCatalog.has(ability.name);
-        // Keep the original purchases in the save so changing rank can restore their normal costs.
-        const purchasedAbilities = computed(() => char.value.learnedAbilities.filter(ability => !isRankFreeAbility(ability)));
+        const legacyAbility = computed(() => {
+            const legacy = char.value.legacy;
+            if (!legacy?.ability || !['death', 'retirement'].includes(legacy.type)) return null;
+            return { ...legacy.ability, cost: legacy.type === 'death' ? '0 PotD' : legacy.ability.cost, legacyGrant: true };
+        });
+        const isApFreeAbility = (ability) => !!ability && (isRankFreeAbility(ability)
+            || ability.legacyGrant || ability.name === legacyAbility.value?.name);
+        // Keep the original purchases in the save so changing rank or legacy restores their costs.
+        const purchasedAbilities = computed(() => char.value.learnedAbilities.filter(ability => !isApFreeAbility(ability)));
         const rankEntries = computed(() => char.value.rankEntries.slice(0, characterRank.value?.entries || 0));
         const focusAvailable = computed(() => (characterRank.value?.entries || 0) >= 2);
         const retirementSources = computed(() => roster.value.filter(character => character.id !== char.value.id
@@ -2078,11 +2085,6 @@ const expandedAbilityId = ref(null);
         const personalQuest = computed(() => char.value.quests.find(quest => quest.id === char.value.personalQuestId));
         const canRetire = computed(() => !!personalQuest.value?.completed && !char.value.retired && char.value.wounds !== 'Dead');
         const canEditLegacy = computed(() => currentMode.value === 'edit' && !char.value.generationComplete);
-        const legacyAbility = computed(() => {
-            const legacy = char.value.legacy;
-            if (!legacy?.ability || !['death', 'retirement'].includes(legacy.type)) return null;
-            return { ...legacy.ability, cost: legacy.type === 'death' ? '0 PotD' : legacy.ability.cost, legacyGrant: true };
-        });
         const legacyChoices = computed(() => {
             const term = legacySearch.value.trim().toLowerCase();
             return sortAbilitiesByTierAndName(abilitiesLibrary.filter(ability =>
